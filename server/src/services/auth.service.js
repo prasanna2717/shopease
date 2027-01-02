@@ -1,8 +1,7 @@
 import bcrypt from "bcryptjs";
 import { User } from "../models/User.js";
 import { apiError } from "../utils/ApiError.js";
-import { createAccessToken, createRefreshToken } from "../utils/token.js";
-
+import { createAccessToken, createRefreshToken, verifyRefreshToken } from "../utils/token.js";
 
     export const registerUser = async ({ name, email, password }) => {
   if (!name || !email || !password) {
@@ -53,4 +52,25 @@ export const loginUser = async ({ email, password }) => {
 
   const { password: _, refreshToken: __, ...safeUser } = user.toObject();
   return { user: safeUser, accessToken, refreshToken };
+};
+
+export const refreshTokens = async (token) => {
+  if (!token) {
+    throw apiError(401, "Refresh token missing");
+  }
+
+  const payload = verifyRefreshToken(token);
+
+  const user = await User.findById(payload.id).select("+refreshToken");
+  if (!user || user.refreshToken !== token) {
+    throw apiError(401, "Refresh token is not valid");
+  }
+
+  const accessToken = createAccessToken(user);
+  const refreshToken = createRefreshToken(user);
+
+  user.refreshToken = refreshToken;
+  await user.save();
+
+  return { accessToken, refreshToken };
 };

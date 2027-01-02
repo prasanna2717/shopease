@@ -1,6 +1,5 @@
 import { env } from "../config/env.js";
-import { registerUser, loginUser } from "../services/auth.service.js";
-
+import { registerUser, loginUser, refreshTokens } from "../services/auth.service.js";
 const refreshCookieOptions = {
   httpOnly: true,
   secure: env.nodeEnv === "production",
@@ -27,4 +26,13 @@ export const login = async (req, res) => {
     user,
     accessToken,
   });
+};
+export const refresh = async (req, res) => {
+  const token = req.cookies.refreshToken;
+
+  const { accessToken, refreshToken } = await refreshTokens(token);
+
+  res.cookie("refreshToken", refreshToken, refreshCookieOptions);
+
+  res.status(200).json({ success: true, accessToken });
 };
