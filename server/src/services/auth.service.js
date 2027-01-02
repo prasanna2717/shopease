@@ -74,3 +74,14 @@ export const refreshTokens = async (token) => {
 
   return { accessToken, refreshToken };
 };
+export const logoutUser = async (token) => {
+  if (!token) return;
+  await User.findOneAndUpdate({ refreshToken: token }, { $unset: { refreshToken: 1 } });
+};
+export const getMe = async (userId) => {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw apiError(404, "User not found");
+  }
+  return user;
+};

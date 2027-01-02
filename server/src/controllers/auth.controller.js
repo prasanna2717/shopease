@@ -1,5 +1,6 @@
 import { env } from "../config/env.js";
-import { registerUser, loginUser, refreshTokens } from "../services/auth.service.js";
+
+import { registerUser, loginUser, refreshTokens, logoutUser, getMe } from "../services/auth.service.js";
 const refreshCookieOptions = {
   httpOnly: true,
   secure: env.nodeEnv === "production",
@@ -35,4 +36,13 @@ export const refresh = async (req, res) => {
   res.cookie("refreshToken", refreshToken, refreshCookieOptions);
 
   res.status(200).json({ success: true, accessToken });
+};
+export const logout = async (req, res) => {
+  await logoutUser(req.cookies.refreshToken);
+  res.clearCookie("refreshToken", refreshCookieOptions);
+  res.status(200).json({ success: true, message: "Logged out successfully" });
+};
+export const me = async (req, res) => {
+  const user = await getMe(req.user.id);
+  res.status(200).json({ success: true, user });
 };
