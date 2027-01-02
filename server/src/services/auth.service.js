@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { User } from "../models/User.js";
 import { apiError } from "../utils/ApiError.js";
-
+import { createAccessToken, createRefreshToken } from "../utils/token.js";
 
 
     export const registerUser = async ({ name, email, password }) => {
@@ -28,4 +28,29 @@ import { apiError } from "../utils/ApiError.js";
 
   const { password: _, ...safeUser } = user.toObject();
   return safeUser;
+};
+
+export const loginUser = async ({ email, password }) => {
+  if (!email || !password) {
+    throw apiError(400, "Email and password are required");
+  }
+
+  const user = await User.findOne({ email: email.toLowerCase() }).select("+password");
+  if (!user) {
+    throw apiError(401, "Invalid email or password");
+  }
+
+  const isMatch = await bcrypt.compare(password, user.password);
+  if (!isMatch) {
+    throw apiError(401, "Invalid email or password");
+  }
+
+  const accessToken = createAccessToken(user);
+  const refreshToken = createRefreshToken(user);
+
+  user.refreshToken = refreshToken;
+  await user.save();
+
+  const { password: _, refreshToken: __, ...safeUser } = user.toObject();
+  return { user: safeUser, accessToken, refreshToken };
 };
